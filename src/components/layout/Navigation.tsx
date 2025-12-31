@@ -1,160 +1,106 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu, X } from 'lucide-react';
-import { useState } from 'react';
 import { useSmartNavigation } from '@/hooks/useSmartNavigation';
 
-const DEFAULT_NAVIGATION = {
-  brandName: 'Riad Marrakech',
-  brandTagline: 'Authentic Moroccan Cuisine',
-  menuItems: [{ label: 'Home', href: '#hero' }],
-  reservationText: 'Reserve Table',
-  reservationHref: '#reservation',
-  phoneNumber: '+1 (555) 123-4567',
-  phoneDisplay: 'Call Us',
+const DEFAULT_NAV = {
+  logo: 'Riad Al-Maghrib',
+  links: [
+    { label: 'Home', href: '#hero' },
+    { label: 'Menu', href: '#menu' },
+  ],
 } as const;
 
-type NavigationProps = Partial<typeof DEFAULT_NAVIGATION>;
+type NavigationProps = Partial<typeof DEFAULT_NAV>;
 
 export default function Navigation(props: NavigationProps) {
-  const config = { ...DEFAULT_NAVIGATION, ...props };
+  const config = { ...DEFAULT_NAV, ...props };
   const navigate = useSmartNavigation();
   const [isOpen, setIsOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
-  const handleNavClick = (href: string) => {
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 10);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleLinkClick = (href: string) => {
     navigate(href);
     setIsOpen(false);
   };
 
-  const handleReservationClick = () => {
-    navigate(config.reservationHref);
-  };
-
   return (
-    <section
-      id="navigation"
-      className="bg-background/95 backdrop-blur-sm border-b border-border sticky top-0 z-50"
+    <nav
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isScrolled
+          ? 'bg-background/95 backdrop-blur-md border-b border-border shadow-sm'
+          : 'bg-transparent'
+      }`}
     >
-      <nav className="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 lg:h-20">
-          {/* Brand */}
+          {/* Logo */}
           <div className="flex-shrink-0">
-            <div className="flex flex-col">
-              <h1 className="text-xl lg:text-2xl font-bold text-primary">
-                <span data-editable="brandName">{config.brandName}</span>
-              </h1>
-              <p className="text-xs text-muted-foreground hidden sm:block">
-                <span data-editable="brandTagline">{config.brandTagline}</span>
-              </p>
-            </div>
+            <button
+              onClick={() => handleLinkClick('#hero')}
+              className="text-2xl lg:text-3xl font-bold text-foreground hover:text-primary transition-colors"
+            >
+              <span data-editable="logo">{config.logo}</span>
+            </button>
           </div>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
-            <ul className="flex items-center space-x-6">
-              {config.menuItems.map((item, idx) => (
-                <li key={idx}>
-                  <button
-                    onClick={() => handleNavClick(item.href)}
-                    className="text-foreground hover:text-primary transition-colors duration-200 font-medium"
-                    data-editable-href={`menuItems[${idx}].href`}
-                    data-href={item.href}
-                  >
-                    <span data-editable={`menuItems[${idx}].label`}>{item.label}</span>
-                  </button>
-                </li>
+          <div className="hidden md:block">
+            <div className="ml-10 flex items-baseline space-x-8">
+              {config.links.map((link, index) => (
+                <button
+                  key={index}
+                  onClick={() => handleLinkClick(link.href)}
+                  data-editable-href={`links[${index}].href`}
+                  data-href={link.href}
+                  className="text-foreground hover:text-primary px-3 py-2 text-lg font-medium transition-colors duration-200 hover:scale-105"
+                >
+                  <span data-editable={`links[${index}].label`}>{link.label}</span>
+                </button>
               ))}
-            </ul>
-
-            {/* Desktop CTA Buttons */}
-            <div className="flex items-center space-x-4">
-              <a
-                href={`tel:${config.phoneNumber}`}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors duration-200"
-              >
-                <span data-editable="phoneDisplay">{config.phoneDisplay}</span>
-              </a>
-              <Button
-                onClick={handleReservationClick}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-200"
-                data-editable-href="reservationHref"
-                data-href={config.reservationHref}
-              >
-                <span data-editable="reservationText">{config.reservationText}</span>
-              </Button>
             </div>
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile menu button */}
           <div className="md:hidden">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-foreground hover:text-primary hover:bg-accent"
-                  aria-label="Open menu"
-                >
+                <Button variant="ghost" size="icon" className="text-foreground">
                   <Menu className="h-6 w-6" />
+                  <span className="sr-only">Open menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="bg-card text-card-foreground w-80">
-                <div className="flex flex-col h-full">
-                  {/* Mobile Header */}
-                  <div className="flex items-center justify-between pb-6 border-b border-border">
-                    <div>
-                      <h2 className="text-lg font-bold text-primary">
-                        <span data-editable="brandName">{config.brandName}</span>
-                      </h2>
-                      <p className="text-sm text-muted-foreground">
-                        <span data-editable="brandTagline">{config.brandTagline}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Mobile Navigation */}
-                  <div className="flex-1 py-6">
-                    <ul className="space-y-4">
-                      {config.menuItems.map((item, idx) => (
-                        <li key={idx}>
-                          <button
-                            onClick={() => handleNavClick(item.href)}
-                            className="w-full text-left py-3 px-4 text-foreground hover:text-primary hover:bg-accent rounded-lg transition-colors duration-200 font-medium"
-                            data-editable-href={`menuItems[${idx}].href`}
-                            data-href={item.href}
-                          >
-                            <span data-editable={`menuItems[${idx}].label`}>{item.label}</span>
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {/* Mobile CTA Section */}
-                  <div className="pt-6 border-t border-border space-y-4">
-                    <a
-                      href={`tel:${config.phoneNumber}`}
-                      className="block w-full py-3 px-4 text-center text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 rounded-lg transition-colors duration-200"
+              <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+                <div className="flex flex-col space-y-4 mt-8">
+                  {config.links.map((link, index) => (
+                    <button
+                      key={index}
+                      onClick={() => handleLinkClick(link.href)}
+                      data-editable-href={`links[${index}].href`}
+                      data-href={link.href}
+                      className="text-left text-foreground hover:text-primary px-4 py-3 text-xl font-medium transition-colors duration-200 border-b border-border last:border-b-0"
                     >
-                      <span data-editable="phoneDisplay">{config.phoneDisplay}</span>
-                    </a>
-                    <Button
-                      onClick={handleReservationClick}
-                      className="w-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors duration-200"
-                      data-editable-href="reservationHref"
-                      data-href={config.reservationHref}
-                    >
-                      <span data-editable="reservationText">{config.reservationText}</span>
-                    </Button>
-                  </div>
+                      <span data-editable={`links[${index}].label`}>{link.label}</span>
+                    </button>
+                  ))}
                 </div>
               </SheetContent>
             </Sheet>
           </div>
         </div>
-      </nav>
-    </section>
+      </div>
+    </nav>
   );
 }
